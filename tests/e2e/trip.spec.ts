@@ -20,7 +20,7 @@ const local = (t: number) => {
 
 async function signIn(page: Page, name: string) {
   await page.getByLabel('Your name').fill(name);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'What should the group call you?' })).toBeHidden();
 }
 

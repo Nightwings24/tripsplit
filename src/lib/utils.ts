@@ -93,7 +93,9 @@ export function errorMessage(err: unknown): string {
   if (code === 'permission-denied') return 'You do not have permission to do that. Ask a trip admin.';
   if (code === 'unavailable') return 'You are offline. Your change is saved on this device and will sync when you reconnect.';
   if (code === 'auth/popup-closed-by-user') return 'Sign-in was cancelled.';
-  if (code === 'auth/operation-not-allowed') return 'That sign-in method is not enabled for this app yet.';
+  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation' || code === 'auth/configuration-not-found')
+    return 'That sign-in method is not enabled for this app yet.';
+  if (code === 'auth/network-request-failed') return 'No connection. Check your internet and try again.';
   if (err instanceof Error && err.message) return err.message;
   return 'Something went wrong. Try again.';
 }

@@ -6,7 +6,7 @@ TripSplit is a collaborative trip planner for groups. Everyone in the group plan
 
 Built for the **GDG IIT Patna × Hack2Skill PromptWars** TripSplit challenge.
 
-- **Live app:** https://YOUR-PROJECT.web.app
+- **Live app:** https://tripsplit-bc77f7.web.app
 - **Try it in one click:** open the live app and press **Open the Rajasthan demo**. It builds the sample scenario from the problem statement, with you as the trip admin.
 
 | Landing | Summary after closing the trip |
