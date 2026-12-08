@@ -42,7 +42,7 @@ Built for the **GDG IIT Patna × Hack2Skill PromptWars** TripSplit challenge.
 
 - An expense's **date and time** decides who shares it. A member is on the trip from their join time (inclusive) until their leave time (exclusive).
 - "Split among everyone" means everyone on the trip **at the expense date**, worked out at calculation time; an admin can still include someone explicitly.
-- If nobody selected was on the trip at the expense date, the payer carries the cost (so nothing is charged unfairly), and the form warns about it.
+- If nobody selected was on the trip at the expense date, the payer carries the cost, so nobody is charged unfairly.
 - Each trip has one base currency. Foreign-currency expenses are converted at a rate frozen when the expense is saved.
 - When an equal split leaves extra paise, they go to different people per expense (seeded by the expense id), so the totals always match exactly.
 - A trip needs at least one admin. Closing a trip makes the route and expenses read-only; settlement payments can still be recorded.
