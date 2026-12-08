@@ -48,7 +48,12 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Category>('food');
   const [paidBy, setPaidBy] = useState(actor.uid);
-  const [dateText, setDateText] = useState(toLocalInput(Date.now()));
+  // Exact timestamp. The input only shows minutes, so we keep full precision
+  // unless the user edits it: an expense added the minute someone joins must
+  // still count as after their join time.
+  const [dateMs, setDateMs] = useState(0);
+  const [dateTouched, setDateTouched] = useState(false);
+  const [dateIsNow, setDateIsNow] = useState(false);
   const [splitType, setSplitType] = useState<SplitType>('equal');
   const [mode, setMode] = useState<Expense['participantMode']>('everyone');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -78,7 +83,9 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
       setTitle(e.title);
       setCategory(e.category);
       setPaidBy(e.paidBy);
-      setDateText(toLocalInput(e.date));
+      setDateMs(e.date);
+      setDateTouched(false);
+      setDateIsNow(false);
       setSplitType(e.splitType);
       setMode(e.participantMode);
       setSelected(new Set(e.participants));
@@ -98,7 +105,9 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
       setPaidBy(p.paidBy ?? actor.uid);
       const now = Date.now();
       const clamped = Math.min(Math.max(now, trip.startDate), trip.endDate + 86_399_000);
-      setDateText(toLocalInput(p.date ?? clamped));
+      setDateMs(p.date ?? clamped);
+      setDateTouched(false);
+      setDateIsNow(!p.date && clamped === now);
       setSplitType('equal');
       setMode('everyone');
       setSelected(new Set());
@@ -133,7 +142,7 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
     };
   }, [currency, base, state, editing]);
 
-  const date = fromLocalInput(dateText) ?? Date.now();
+  const date = dateMs;
   const originalAmount = parseAmount(amountText, currency);
   const rate = Number(rateText);
   const baseAmount =
@@ -219,11 +228,12 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
     if (!validation.ok) return setError(validation.message ?? 'Check the split.');
     setError(null);
     setBusy(true);
+    const savedDate = dateIsNow && !dateTouched ? Math.max(date, Date.now()) : date;
     const input: ExpenseInput = {
       title,
       amount: baseAmount,
       category,
-      date,
+      date: savedDate,
       paidBy,
       splitType,
       participantMode: mode,
@@ -266,7 +276,10 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
       if (r.total) setAmountText(r.total);
       if (r.date) {
         const d = fromDateInput(r.date);
-        if (d) setDateText(toLocalInput(d + 12 * 3_600_000));
+        if (d) {
+          setDateMs(d + 12 * 3_600_000);
+          setDateTouched(true);
+        }
       }
       toast.success('Filled from the receipt. Check the details before saving.');
     } catch (err) {
@@ -394,7 +407,19 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
             </select>
           </Field>
           <Field label="When" htmlFor="exp-date" hint={`Day ${tripDay(trip.startDate, date)} of the trip`}>
-            <input id="exp-date" type="datetime-local" className="field" value={dateText} onChange={(e) => setDateText(e.target.value)} />
+            <input
+              id="exp-date"
+              type="datetime-local"
+              className="field"
+              value={toLocalInput(dateMs)}
+              onChange={(e) => {
+                const t = fromLocalInput(e.target.value);
+                if (t !== null) {
+                  setDateMs(t);
+                  setDateTouched(true);
+                }
+              }}
+            />
           </Field>
         </div>
 
