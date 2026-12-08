@@ -20,7 +20,7 @@ export class AiUnavailableError extends Error {
 
 export const aiEnabled = hasRealProject;
 
-const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.6-flash';
+const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 async function model(schema: unknown) {
   if (!aiEnabled) throw new AiUnavailableError('AI suggestions need a configured Firebase project.');
@@ -34,7 +34,7 @@ async function model(schema: unknown) {
   });
 }
 
-async function withTimeout<T>(p: Promise<T>, ms = 25_000): Promise<T> {
+async function withTimeout<T>(p: Promise<T>, ms = 45_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([

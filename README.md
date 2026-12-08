@@ -247,7 +247,7 @@ Copy `.env.example` to `.env.local` and fill it in. No secret keys are needed: t
 | `VITE_FIREBASE_APP_ID` | yes | Firebase web app config |
 | `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` | no | Turns on App Check with Google Cloud Fraud Defense (reCAPTCHA Enterprise) to protect the Gemini quota |
 | `VITE_RECAPTCHA_SITE_KEY` | no | Alternative: App Check with classic reCAPTCHA v3 |
-| `VITE_GEMINI_MODEL` | no | Gemini model for suggestions (default `gemini-3.6-flash`) |
+| `VITE_GEMINI_MODEL` | no | Gemini model for suggestions (default `gemini-3.5-flash-lite`) |
 | `VITE_USE_EMULATORS` | no | `true` to use local emulators |
 
 ## Testing
