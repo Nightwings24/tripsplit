@@ -254,10 +254,13 @@ describe('settle', () => {
   });
 
   it('uses fewer transfers than greedy when zero-sum groups exist', () => {
-    // Greedy would need 4 payments here; optimal finds 2 pairs + 1 pair = 3.
-    const plan = settle(asMap({ a: 7, b: 3, c: -7, d: -3, e: 5, f: -5 }));
+    // Plain greedy (largest debtor pays largest creditor) needs 4 payments:
+    // c->a 8, d->b 6, e->a 3, e->b 2. The optimum splits the group into
+    // {+8, -8} and {+11, -6, -5}: 1 + 2 = 3 payments.
+    const plan = settle(asMap({ a: 11, b: 8, c: -8, d: -6, e: -5 }));
     expect(plan.method).toBe('optimal');
     expect(plan.transfers).toHaveLength(3);
+    expect(plan.transfers).toContainEqual({ from: 'c', to: 'b', amount: 8 });
   });
 
   it('finds the true minimum on a tricky case', () => {
