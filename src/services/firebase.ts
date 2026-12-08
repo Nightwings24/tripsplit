@@ -41,10 +41,19 @@ if (useEmulators) {
   connectFirestoreEmulator(db, host, 8080);
 }
 
-/** App Check protects backend quotas (Gemini) from abuse. Loaded lazily, optional. */
+/**
+ * App Check protects backend quotas (Gemini) from abuse. Loaded lazily and
+ * optional. Supports Google Cloud Fraud Defense (reCAPTCHA Enterprise, the
+ * recommended provider) and classic reCAPTCHA v3.
+ */
 export async function initAppCheck(): Promise<void> {
-  const siteKey = env.VITE_RECAPTCHA_SITE_KEY;
-  if (!siteKey || useEmulators) return;
-  const { initializeAppCheck, ReCaptchaV3Provider } = await import('firebase/app-check');
-  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(siteKey), isTokenAutoRefreshEnabled: true });
+  if (useEmulators) return;
+  const enterpriseKey = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY;
+  const v3Key = env.VITE_RECAPTCHA_SITE_KEY;
+  if (!enterpriseKey && !v3Key) return;
+  const { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } = await import('firebase/app-check');
+  initializeAppCheck(app, {
+    provider: enterpriseKey ? new ReCaptchaEnterpriseProvider(enterpriseKey) : new ReCaptchaV3Provider(v3Key!),
+    isTokenAutoRefreshEnabled: true,
+  });
 }
