@@ -19,8 +19,42 @@ Built for the **GDG IIT Patna × Hack2Skill PromptWars** TripSplit challenge.
 
 ---
 
+## Chosen vertical
+
+**TripSplit: collaborative group trip planner with multi-stop routes and smart expense settlement** (GDG IIT Patna × Hack2Skill problem statement). The persona is a group of friends on a real trip: several stops, mixed travel modes, people who join late or leave early, and one person who usually ends up doing the maths. TripSplit is the assistant that plans the route with them and works out who owes whom, fairly and automatically.
+
+## Approach and logic
+
+- **Context-aware decisions, not a form.** The app reasons from the trip's context: who was on the trip at an expense's date decides who is charged; the stop you are at right now becomes the default stop for a new expense; legs much shorter than the usual time for their travel mode are flagged; a similar amount added recently is flagged as a possible duplicate.
+- **Money is deterministic code.** All splitting, balances and settlement live in a pure TypeScript engine (`src/domain`) with integer paise, exact rounding and a provably minimal settlement. It is covered by unit and property-based tests. Gemini is only used for suggestions (things to do at a stop, reading a receipt photo, a trip recap) and never touches money.
+- **Real-time and conflict-safe by design.** Every stop and expense is its own Firestore document, route order uses fractional keys, and edits carry a version number enforced by security rules, so simultaneous edits never silently overwrite each other.
+- **Mobile first, usable offline**, because trip members use phones on patchy networks.
+
+## How the solution works
+
+1. Someone creates a trip (name, origin, destination, dates, currency) and shares the link, code or QR. Friends join with just a name; the server records their join time.
+2. The group builds the route together: add stops anywhere, reorder, pick a travel mode for each leg. Everyone sees changes live.
+3. As the trip goes on, anyone adds expenses in a few taps. The app proposes the right people for the expense date and shows each person's share before saving.
+4. Balances update instantly for everyone, with a plain-language explanation of every person's balance.
+5. The admin closes the trip. Everyone sees totals, per-person spend, category and day-wise charts, paid vs consumed, and the shortest list of payments to settle up, with UPI links.
+
+## Assumptions
+
+- An expense's **date and time** decides who shares it. A member is on the trip from their join time (inclusive) until their leave time (exclusive).
+- "Split among everyone" means everyone on the trip **at the expense date**, worked out at calculation time; an admin can still include someone explicitly.
+- If nobody selected was on the trip at the expense date, the payer carries the cost (so nothing is charged unfairly), and the form warns about it.
+- Each trip has one base currency. Foreign-currency expenses are converted at a rate frozen when the expense is saved.
+- When an equal split leaves extra paise, they go to different people per expense (seeded by the expense id), so the totals always match exactly.
+- A trip needs at least one admin. Closing a trip makes the route and expenses read-only; settlement payments can still be recorded.
+- Guest accounts live on one device until linked to Google.
+- AI suggestions are optional. If Gemini is unavailable or slow, the app shows a fallback and every core feature keeps working.
+
 ## Contents
 
+- [Chosen vertical](#chosen-vertical)
+- [Approach and logic](#approach-and-logic)
+- [How the solution works](#how-the-solution-works)
+- [Assumptions](#assumptions)
 - [Features](#features)
 - [How the late-joiner rule works](#how-the-late-joiner-rule-works)
 - [How settlement works](#how-settlement-works)
