@@ -10,9 +10,12 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   build: {
+    chunkSizeWarningLimit: 750,
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Core Firebase in one cached chunk; AI and App Check stay lazy-loaded.
+          if (/node_modules\/@firebase\/(ai|app-check)/.test(id)) return undefined;
           if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts';
           if (id.includes('node_modules/leaflet') || id.includes('node_modules/react-leaflet')) return 'map';

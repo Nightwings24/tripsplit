@@ -44,7 +44,7 @@ export default function RouteMap() {
   const legs = useMemo(() => buildLegs(stops).filter((l) => l.from.lat != null && l.to.lat != null), [stops]);
 
   return (
-    <div className="card overflow-hidden">
+    <div className="card isolate overflow-hidden">
       <div className="relative h-[60vh] min-h-80">
         {located.length === 0 ? (
           <div className="grid h-full place-items-center p-6 text-center text-muted">

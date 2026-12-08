@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, Download, Lock, Printer, RefreshCw, Share2, Sparkles, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -36,7 +36,7 @@ export default function SummaryTab() {
 
   const a = useMemo(() => analyzeTrip(members, expenses, payments, { tripEnd: trip.endDate + 86_399_000 }), [members, expenses, payments, trip.endDate]);
   const exp = minorExponent(currency);
-  const major = (v: number) => v / 10 ** exp;
+  const major = useCallback((v: number) => v / 10 ** exp, [exp]);
   const money = (v: number) => formatMoney(v, currency);
   const compact = (v: number) => formatMoney(v * 10 ** exp, currency, { compact: true });
 
@@ -56,13 +56,12 @@ export default function SummaryTab() {
       out.push(row);
     }
     return out;
-  }, [a, trip, expenses]);
+  }, [a, trip, expenses, major]);
   const personData = a.perPerson.map((p) => ({ name: nameOf(p.id), Paid: major(p.paid), Share: major(p.consumed) }));
   const timeline = useMemo(() => {
     const pts = balanceTimeline(members, expenses, payments);
     return pts.map((p) => ({ t: fmtDate(p.t), ...Object.fromEntries(Object.entries(p.balances).map(([id, v]) => [id, major(v)])) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members, expenses, payments]);
+  }, [members, expenses, payments, major]);
 
   const topSpender = [...a.perPerson].sort((x, y) => y.consumed - x.consumed)[0];
   const topPayer = [...a.perPerson].sort((x, y) => y.paid - x.paid)[0];
@@ -301,7 +300,7 @@ export default function SummaryTab() {
               <th scope="row" className="px-5 py-3">Total</th>
               <td className="px-3 py-3 text-right tabular">{money(a.perPerson.reduce((s, p) => s + p.paid, 0))}</td>
               <td className="px-3 py-3 text-right tabular">{money(a.perPerson.reduce((s, p) => s + p.consumed, 0))}</td>
-              <td />
+              <td className="px-3 py-3 text-right text-muted">—</td>
               <td className="px-5 py-3 text-right tabular">{money(0)}</td>
             </tr>
           </tfoot>

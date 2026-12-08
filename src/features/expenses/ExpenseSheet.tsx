@@ -179,7 +179,7 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
     setMode('selected');
   }
 
-  const participants = [...effectiveSet];
+  const participants = useMemo(() => [...effectiveSet], [effectiveSet]);
   const weights = useMemo(() => {
     const out: Record<string, number> = {};
     for (const id of participants) {
@@ -189,8 +189,7 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
       else if (splitType === 'shares') out[id] = raw === '' ? 1 : Number(raw);
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weightText, splitType, currency, participants.join()]);
+  }, [weightText, splitType, currency, participants]);
 
   const validation = validateWeights(splitType, originalAmount ?? 0, participants, weights);
 
@@ -217,8 +216,7 @@ export function ExpenseSheet({ state, onClose }: { state: ExpenseSheetState; onC
     } catch {
       return null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseAmount, validation.ok, splitType, participants.join(), JSON.stringify(weights), paidBy, date, members, includes]);
+  }, [baseAmount, validation.ok, splitType, participants, weights, paidBy, date, members, includes, editing?.id, title, category]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
