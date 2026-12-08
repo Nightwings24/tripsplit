@@ -1,0 +1,177 @@
+rules_version = '2';
+
+// TripSplit security rules.
+// - Only members of a trip can read it or anything inside it.
+// - Anyone signed in can join a trip if they know its join code (they add only themselves).
+// - Only admins can change trip settings, roles, close/reopen the trip or remove people.
+// - A closed trip is read-only (except reopening by an admin and recording payments).
+// - Every edit to a stop or expense must bump `version` by exactly one, so two
+//   people editing the same item at once cannot silently overwrite each other.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function trip(tripId) { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
+    function tripAfter(tripId) { return getAfter(/databases/$(database)/documents/trips/$(tripId)).data; }
+    function isMember(tripId) { return signedIn() && uid() in trip(tripId).memberIds; }
+    function isAdmin(tripId) { return signedIn() && uid() in trip(tripId).adminIds; }
+    function isOpen(tripId) { return trip(tripId).status != 'closed'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function validName(n, max) { return n is string && n.size() > 0 && n.size() <= max; }
+    function optTimestamp(v) { return v == null || v is timestamp; }
+    function bumpsVersion() { return request.resource.data.version == resource.data.version + 1; }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && uid() == userId;
+    }
+
+    // Join code lookup: readable by any signed-in user who knows the exact code.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['tripId', 'tripName', 'createdBy'])
+        && request.resource.data.createdBy == uid()
+        && uid() in getAfter(/databases/$(database)/documents/trips/$(request.resource.data.tripId)).data.adminIds;
+      allow update, delete: if signedIn() && isAdmin(resource.data.tripId);
+    }
+
+    match /trips/{tripId} {
+      allow get: if isMember(tripId);
+      allow list: if signedIn() && uid() in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.memberIds == [uid()]
+        && request.resource.data.adminIds == [uid()]
+        && validName(request.resource.data.name, 80)
+        && request.resource.data.baseCurrency is string
+        && request.resource.data.status == 'active';
+
+      // Admins manage settings, roles and status.
+      allow update: if isAdmin(tripId)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.adminIds.size() > 0
+        && request.resource.data.adminIds.hasOnly(request.resource.data.memberIds)
+        && validName(request.resource.data.name, 80);
+
+      // Join: a signed-in user adds exactly themselves to memberIds, in the same
+      // batch that creates their member record carrying the trip's join code.
+      allow update: if signedIn()
+        && !(uid() in resource.data.memberIds)
+        && changed().hasOnly(['memberIds', 'updatedAt'])
+        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && uid() in request.resource.data.memberIds
+        && getAfter(/databases/$(database)/documents/trips/$(tripId)/members/$(uid())).data.joinCode
+           == resource.data.joinCode;
+
+      allow delete: if isAdmin(tripId) && resource.data.createdBy == uid();
+
+      match /members/{memberId} {
+        allow read: if isMember(tripId);
+        // Creator's own admin record, written in the same batch as the trip.
+        allow create: if signedIn()
+          && memberId == uid()
+          && tripAfter(tripId).createdBy == uid()
+          && request.resource.data.role == 'admin'
+          && validName(request.resource.data.name, 60)
+          && request.resource.data.joinedAt is timestamp;
+        // Join via code: join time is the server time, so nobody can post-date it.
+        allow create: if signedIn()
+          && memberId == uid()
+          && uid() in tripAfter(tripId).memberIds
+          && request.resource.data.joinCode == trip(tripId).joinCode
+          && request.resource.data.role == 'member'
+          && validName(request.resource.data.name, 60)
+          && request.resource.data.joinedAt == request.time;
+        // Admin can add a guest member (someone without an account yet).
+        allow create: if isAdmin(tripId)
+          && memberId != uid()
+          && validName(request.resource.data.name, 60)
+          && request.resource.data.joinedAt is timestamp;
+        // Self: rename, set UPI id, mark yourself as left/back.
+        allow update: if isMember(tripId) && memberId == uid()
+          && changed().hasOnly(['name', 'upiId', 'leftAt', 'photoURL'])
+          && optTimestamp(request.resource.data.leftAt);
+        // Admin: everything (role, join/leave dates, name).
+        allow update: if isAdmin(tripId)
+          && optTimestamp(request.resource.data.leftAt)
+          && request.resource.data.joinedAt is timestamp;
+        allow delete: if isAdmin(tripId) && memberId != uid();
+      }
+
+      match /stops/{stopId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && isOpen(tripId)
+          && validName(request.resource.data.name, 120)
+          && request.resource.data.order is string
+          && request.resource.data.modeToNext in ['car', 'bus', 'train', 'flight', 'bike', 'walk']
+          && request.resource.data.version == 1;
+        allow update: if isMember(tripId) && isOpen(tripId)
+          && validName(request.resource.data.name, 120)
+          && request.resource.data.modeToNext in ['car', 'bus', 'train', 'flight', 'bike', 'walk']
+          && (bumpsVersion() || changed().hasOnly(['ai', 'lat', 'lng']));
+        allow delete: if isMember(tripId) && isOpen(tripId);
+      }
+
+      match /expenses/{expenseId} {
+        function validExpense() {
+          let e = request.resource.data;
+          return validName(e.title, 120)
+            && e.amount is int && e.amount > 0
+            && e.category in ['stay', 'food', 'transport', 'activities', 'shopping', 'other']
+            && e.splitType in ['equal', 'exact', 'percent', 'shares']
+            && e.participantMode in ['everyone', 'selected']
+            && e.paidBy is string
+            && e.date is timestamp
+            && e.participants is list;
+        }
+        // Only admins may override the late-joiner / early-leaver rule.
+        function overridesAllowed() {
+          return isAdmin(tripId) || request.resource.data.explicitIncludes.size() == 0;
+        }
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && isOpen(tripId) && validExpense() && overridesAllowed()
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.version == 1;
+        allow update: if isMember(tripId) && isOpen(tripId) && validExpense()
+          && (isAdmin(tripId) || request.resource.data.explicitIncludes == resource.data.explicitIncludes)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && bumpsVersion();
+        allow delete: if isMember(tripId) && isOpen(tripId)
+          && (resource.data.createdBy == uid() || isAdmin(tripId));
+      }
+
+      match /payments/{paymentId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && request.resource.data.from != request.resource.data.to
+          && request.resource.data.createdBy == uid();
+        allow delete: if isMember(tripId)
+          && (resource.data.createdBy == uid() || isAdmin(tripId));
+      }
+
+      match /activity/{activityId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.actorId == uid()
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300;
+      }
+
+      match /comments/{commentId} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId) && request.resource.data.authorId == uid()
+          && validName(request.resource.data.text, 500);
+        allow delete: if isMember(tripId) && (resource.data.authorId == uid() || isAdmin(tripId));
+      }
+
+      match /presence/{userId} {
+        allow read: if isMember(tripId);
+        allow write: if isMember(tripId) && userId == uid();
+      }
+    }
+  }
+}

@@ -1,111 +1,193 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * TripSplit design tokens.
+ * Ink indigo carries text and primary actions; marigold is the single loud
+ * accent (route line, add button). Teal = you are owed, rose = you owe.
+ * Travel modes each get a colour so legs read like a transit map.
+ */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --surface-2: #eceef5;
+  --line: #dfe2ec;
+  --text: #1a1d3a;
+  --muted: #5a5f7d;
+  --faint: #8a8fab;
+  --primary: #1a1d3a;
+  --on-primary: #ffffff;
+  --brand: #3d43c9;
+  --accent: #f2a007;
+  --on-accent: #1a1d3a;
+  --owed: #0b7a6f;
+  --owed-soft: #dff3ef;
+  --owes: #c2364f;
+  --owes-soft: #fbe4e8;
+  --warn: #9a6200;
+  --warn-soft: #fff1d6;
+  --mode-car: #e08a00;
+  --mode-bus: #0f8f82;
+  --mode-train: #4c55d4;
+  --mode-flight: #2585c9;
+  --mode-bike: #9150d8;
+  --mode-walk: #3e9a4f;
+  color-scheme: light;
+}
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+.dark {
+  --bg: #0f1124;
+  --surface: #181b33;
+  --surface-2: #22264a;
+  --line: #2d3260;
+  --text: #eef0ff;
+  --muted: #a9addb;
+  --faint: #7b80b0;
+  --primary: #eef0ff;
+  --on-primary: #12142a;
+  --brand: #9ea4ff;
+  --accent: #f7b12c;
+  --on-accent: #12142a;
+  --owed: #4fd1bf;
+  --owed-soft: #12352f;
+  --owes: #ff8097;
+  --owes-soft: #3d1a24;
+  --warn: #ffc163;
+  --warn-soft: #3a2a10;
+  --mode-car: #f7b12c;
+  --mode-bus: #3cc7b6;
+  --mode-train: #8f97ff;
+  --mode-flight: #5ab4f0;
+  --mode-bike: #c08bff;
+  --mode-walk: #6fcf7f;
+  color-scheme: dark;
+}
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-owed: var(--owed);
+  --color-owed-soft: var(--owed-soft);
+  --color-owes: var(--owes);
+  --color-owes-soft: var(--owes-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-mode-car: var(--mode-car);
+  --color-mode-bus: var(--mode-bus);
+  --color-mode-train: var(--mode-train);
+  --color-mode-flight: var(--mode-flight);
+  --color-mode-bike: var(--mode-bike);
+  --color-mode-walk: var(--mode-walk);
+}
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+@theme {
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+  --shadow-lift: 0 1px 0 rgb(26 29 58 / 0.04), 0 8px 24px -12px rgb(26 29 58 / 0.18);
+  --animate-sheet-up: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
   }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    font-size: 15px;
+    line-height: 1.5;
   }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-text;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(10 12 30 / 0.45);
+    backdrop-filter: blur(2px);
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-surface;
+  }
+  .field {
+    @apply w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 text-text placeholder:text-faint;
+    @apply transition-colors outline-none focus:border-brand focus-visible:outline-none focus:ring-2 focus:ring-brand/25;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-muted;
+  }
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
   }
 }
-p {
-  margin: 0;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* Leaflet tiles in dark mode: soften so they sit with the palette. */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.75) invert(1) contrast(0.9) hue-rotate(200deg) saturate(0.4);
 }
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.leaflet-container {
+  font: inherit;
+  background: var(--surface-2);
 }
